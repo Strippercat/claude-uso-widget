@@ -1,0 +1,80 @@
+# Construye la app para Windows, macOS y Linux y la adjunta al Release.
+# Se ejecuta solo al publicar un Release en GitHub (o a mano desde la pestana Actions).
+name: Construir app
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            file: ClaudeUso-Windows.exe
+          - os: macos-latest
+            file: ClaudeUso-macOS.zip
+          - os: ubuntu-latest
+            file: ClaudeUso-Linux
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Revisar que VERSION coincida con el tag del Release
+        if: github.event_name == 'release'
+        run: |
+          TAG="${{ github.event.release.tag_name }}"
+          CODE=$(python -c "import re;print(re.search(r'VERSION = \"([^\"]+)\"', open('claude_uso.pyw', encoding='utf-8').read()).group(1))")
+          echo "Tag: $TAG  /  VERSION en el codigo: $CODE"
+          if [ "${TAG#v}" != "$CODE" ]; then
+            echo "::error::El tag ($TAG) no coincide con VERSION ($CODE) en claude_uso.pyw. Cambia uno de los dos."
+            exit 1
+          fi
+
+      - name: Instalar herramientas
+        run: pip install pyinstaller curl_cffi pillow
+
+      - name: Construir (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name ClaudeUso --icon assets/robot.ico claude_uso.pyw
+          mv dist/ClaudeUso.exe "${{ matrix.file }}"
+
+      - name: Construir (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          pyinstaller --noconfirm --windowed --name ClaudeUso --icon assets/robot.ico claude_uso.pyw
+          ditto -c -k --keepParent dist/ClaudeUso.app "${{ matrix.file }}"
+
+      - name: Construir (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name ClaudeUso claude_uso.pyw
+          mv dist/ClaudeUso "${{ matrix.file }}"
+          chmod +x "${{ matrix.file }}"
+
+      - name: Adjuntar al Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "${{ matrix.file }}" --clobber
+
+      - name: Guardar como artefacto (ejecucion manual)
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}
