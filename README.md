@@ -1,6 +1,6 @@
 # Claude Uso 🤖
 
-Widget flotante para **Windows** que muestra cuánto llevas usado de tu plan de Claude (claude.ai), con un robot pixel animado que te acompaña.
+Widget flotante para **Windows, macOS y Linux** que muestra cuánto llevas usado de tu plan de Claude (claude.ai), con un robot pixel animado que te acompaña.
 
 ![Widget](assets/widget.png)
 
@@ -9,6 +9,7 @@ Widget flotante para **Windows** que muestra cuánto llevas usado de tu plan de 
 - **4 robots para elegir**: Antenita, Visor, Tele y Gatobot.
 - **6 idiomas**: Español, English, 中文, हिन्दी, Français y Português. Usa el idioma de tu Windows; si no está en la lista, usa español.
 - Siempre encima, se arrastra **entre monitores** y recuerda dónde lo dejaste.
+- **Te avisa cuando hay una versión nueva** (⬆ arriba a la derecha y en el menú).
 - **No gasta tokens**: solo lee los mismos datos que muestra *Configuración → Uso*.
 
 > ⚠️ **Proyecto no oficial**, sin relación con Anthropic. Usa endpoints internos de claude.ai que pueden cambiar sin aviso y dejar de funcionar.
@@ -24,15 +25,31 @@ Este repo trae un archivo [`CLAUDE.md`](CLAUDE.md) con instrucciones para que Cl
 
 ---
 
-## Instalación rápida
+## Instalación
 
-1. Instala **Python 3** desde [python.org](https://www.python.org/downloads/) (marca *"Add python.exe to PATH"*).
-2. Descarga este repo (**Code → Download ZIP**) y descomprímelo.
-3. Haz doble clic en **`construir_app.bat`** y espera 1–3 minutos.
-   - Crea `ClaudeUso.exe`, lo instala en `%LOCALAPPDATA%\ClaudeUso` y pone accesos directos en el **Escritorio**, el **menú Inicio** y el **inicio de Windows**.
-4. La primera vez te pedirá tu cookie **`sessionKey`** (ver abajo).
+### ⭐ Opción fácil: descargar la app lista
 
-¿Prefieres no crear el .exe? Instala `pip install curl_cffi` y haz doble clic en `claude_uso.pyw`.
+Ve a **[Releases](../../releases/latest)** y descarga la versión para tu sistema. No hace falta instalar Python.
+
+| Sistema | Archivo | Cómo abrirlo |
+|---|---|---|
+| Windows | `ClaudeUso-Windows.exe` | Doble clic. Si Windows muestra *"Windows protegió su PC"*: **Más información → Ejecutar de todas formas** (la app no está firmada) |
+| macOS | `ClaudeUso-macOS.zip` | Descomprime y mueve **ClaudeUso** a Aplicaciones. La primera vez: **clic derecho → Abrir → Abrir** (la app no está firmada) |
+| Linux | `ClaudeUso-Linux` | `chmod +x ClaudeUso-Linux && ./ClaudeUso-Linux` |
+
+La primera vez te pedirá tu cookie **`sessionKey`** (ver abajo).
+
+Para que se abra solo al prender el PC:
+
+- **Windows:** Win+R → `shell:startup` y pon ahí un acceso directo al .exe.
+- **macOS:** Configuración del sistema → General → Ítems de inicio → **+** → ClaudeUso.
+- **Linux:** agrégalo a las aplicaciones de inicio de tu escritorio.
+
+### Opción desde el código
+
+- **Windows:** instala [Python 3](https://www.python.org/downloads/) (marca *"Add python.exe to PATH"*), descarga el repo (**Code → Download ZIP**), descomprímelo y haz doble clic en **`construir_app.bat`**. Crea `ClaudeUso.exe` con accesos directos en el Escritorio, el menú Inicio y el inicio de Windows.
+- **macOS / Linux:** descarga el repo, abre una terminal en la carpeta y ejecuta `bash instalar.sh`. Instala lo necesario, lo copia a `~/.local/share/claude-uso` y lo configura para que se abra al iniciar sesión.
+- **Sin instalar nada:** `pip install curl_cffi` y luego `python claude_uso.pyw`.
 
 ### Cómo obtener la cookie `sessionKey`
 
@@ -42,7 +59,7 @@ Este repo trae un archivo [`CLAUDE.md`](CLAUDE.md) con instrucciones para que Cl
 4. Abajo, en **Cookie Value**, selecciona todo el texto (`sk-ant-sid…`) y cópialo.
 5. Pégalo en la ventanita del widget y presiona **OK**.
 
-> 🔒 **La cookie da acceso completo a tu cuenta.** Se guarda solo en tu PC (`%APPDATA%\claude_uso_widget\config.json`). **Nunca** la pegues en un chat, issue o captura. Si se te escapa, cierra sesión en claude.ai y vuelve a entrar: eso la invalida.
+> 🔒 **La cookie da acceso completo a tu cuenta.** Se guarda solo en tu PC: en Windows en `%APPDATA%\claude_uso_widget\config.json`, en macOS en `~/Library/Application Support/claude_uso_widget/` y en Linux en `~/.config/claude_uso_widget/`. **Nunca** la pegues en un chat, issue o captura. Si se te escapa, cierra sesión en claude.ai y vuelve a entrar: eso la invalida.
 
 ---
 
@@ -58,7 +75,11 @@ Este repo trae un archivo [`CLAUDE.md`](CLAUDE.md) con instrucciones para que Cl
 | Clic derecho → **Cambiar cookie…** | Pegar una cookie nueva |
 | Clic derecho → **Siempre encima** | Activar o desactivar que flote sobre todo |
 
-Se actualiza solo cada 3 minutos.
+Se actualiza solo cada 3 minutos. En Mac, el clic derecho también funciona con Ctrl+clic o con dos dedos.
+
+### Actualizaciones
+
+Cada 12 horas el widget revisa si hay una versión nueva en Releases. Si la hay, aparece **⬆ nueva vX.Y.Z** arriba a la derecha y, en el clic derecho, la opción **⬆ Descargar versión…**. No se actualiza solo: tú decides cuándo descargarla. Tu cookie y tus preferencias se mantienen.
 
 ### Los robots
 
@@ -91,18 +112,44 @@ Se actualiza solo cada 3 minutos.
 | `py` / `python` no se reconoce | Reinstala Python marcando *"Add python.exe to PATH"* |
 | Se abren dos widgets | Cierra el antiguo (`.pyw`) y deja solo el acceso directo "Claude Uso" en `shell:startup` |
 | Los porcentajes muestran "—" | Puede que claude.ai haya cambiado su API. Abre un issue (¡sin tu cookie!) |
+| macOS: *"no se puede abrir porque es de un desarrollador no identificado"* | Clic derecho en la app → **Abrir** → **Abrir**. Si sigue sin abrir: `xattr -cr /Applications/ClaudeUso.app` |
+| Linux: `No module named tkinter` | `sudo apt install python3-tk` (Ubuntu/Debian) o `sudo dnf install python3-tkinter` (Fedora) |
+| Linux con Wayland: no se puede arrastrar o no queda encima | Limitación de Wayland con ventanas sin borde. Prueba iniciar sesión en "Xorg" / "X11" |
 
 ## Desinstalar
+
+**Windows**
 
 1. Clic derecho en el widget → **Salir**.
 2. Borra `%LOCALAPPDATA%\ClaudeUso` y `%APPDATA%\claude_uso_widget`.
 3. Borra el acceso directo **Claude Uso** del Escritorio, del menú Inicio y de `shell:startup` (Win+R → `shell:startup`).
 
+**macOS**
+
+1. Clic derecho en el widget → **Salir**.
+2. Borra la app y `~/Library/Application Support/claude_uso_widget`.
+3. Si usaste `instalar.sh`, ejecuta `launchctl unload ~/Library/LaunchAgents/com.claudeuso.widget.plist` y borra ese archivo.
+
+**Linux**
+
+1. Clic derecho en el widget → **Salir**.
+2. Borra `~/.local/share/claude-uso`, `~/.config/claude_uso_widget` y `~/.config/autostart/claude-uso.desktop`.
+
 ## Privacidad
 
-- No hay servidores intermedios: el widget habla **solo con claude.ai**, desde tu PC.
-- La cookie y la configuración quedan en `%APPDATA%\claude_uso_widget\config.json`.
+- No hay servidores intermedios: el widget habla **solo con claude.ai**, desde tu PC. Además consulta GitHub para ver si hay versiones nuevas, pero no envía datos tuyos.
+- La cookie y la configuración quedan solo en tu equipo (ver las rutas más arriba).
 - No envía estadísticas ni datos a ningún otro lugar.
+
+## Para el mantenedor: publicar una versión nueva
+
+1. Sube el `VERSION` en `claude_uso.pyw` (por ejemplo, `"1.3.0"` → `"1.4.0"`) y súbelo al repo.
+2. En GitHub: **Releases → Draft a new release → Choose a tag**, escribe `v1.4.0` (igual que `VERSION`, con una `v` delante) → **Create new tag**.
+3. Escribe un título y qué cambió, y haz clic en **Publish release**.
+4. GitHub Actions construye solo las apps de Windows, macOS y Linux (unos 5–10 minutos) y las adjunta al Release. El progreso se ve en la pestaña **Actions**.
+5. Los widgets que ya estén instalados avisarán de la versión nueva en las 12 horas siguientes.
+
+Si el tag no coincide con `VERSION`, la construcción falla a propósito para avisarte.
 
 ## Licencia
 

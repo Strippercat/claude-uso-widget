@@ -1,5 +1,5 @@
 """
-Claude Uso - widget flotante para Windows con un robot pixel animado.
+Claude Uso - widget flotante (Windows, macOS y Linux) con un robot pixel animado.
 
 - Muestra el % usado de la sesion (ventana de 5 h) y de la semana de tu cuenta claude.ai,
   y cuanto falta para que cada una se reinicie.
@@ -8,6 +8,7 @@ Claude Uso - widget flotante para Windows con un robot pixel animado.
 - 4 robots para elegir (clic derecho > Robot) y 6 idiomas (clic derecho > Idioma).
 - Clic en el robot: marca los chats como revisados y abre claude.ai/recents.
 - Arrastra para moverlo (funciona entre monitores). Doble clic: actualizar.
+- Avisa cuando hay una version nueva publicada en GitHub.
 
 Requisitos: Python 3 (incluye tkinter). Recomendado: pip install curl_cffi
 Proyecto no oficial, sin relacion con Anthropic. Usa endpoints internos de claude.ai
@@ -25,12 +26,26 @@ import tkinter as tk
 from tkinter import simpledialog
 from datetime import datetime, timezone
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
+REPO = "Strippercat/claude-uso-widget"
 REFRESH_MS = 3 * 60 * 1000
+UPDATE_CHECK_MS = 12 * 60 * 60 * 1000     # busca versiones nuevas cada 12 h
 FRAME_MS = 120
-CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "claude_uso_widget")
-CONF_FILE = os.path.join(CONF_DIR, "config.json")
 BASE = "https://claude.ai/api"
+
+IS_WIN = sys.platform.startswith("win")
+IS_MAC = sys.platform == "darwin"
+if IS_WIN:
+    CONF_DIR = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "claude_uso_widget")
+    UI_FONT = "Segoe UI"
+elif IS_MAC:
+    CONF_DIR = os.path.expanduser("~/Library/Application Support/claude_uso_widget")
+    UI_FONT = "Helvetica Neue"
+else:
+    CONF_DIR = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")),
+                            "claude_uso_widget")
+    UI_FONT = "DejaVu Sans"
+CONF_FILE = os.path.join(CONF_DIR, "config.json")
 
 BG, FG, MUTED, TRACK = "#1b1b1f", "#f2f2f2", "#9a9aa3", "#34343b"
 OK, WARN, BAD = "#4caf7d", "#e6a23c", "#e5534b"
@@ -139,6 +154,7 @@ DEFAULT_ROBOT = "tele"
 LANGS = {
     "es": {
         "lang_name": "Español",
+        "m_update": "⬆ Descargar versión {v}…", "upd_tag": "nueva v{v}",
         "title": "Claude · uso", "session": "Sesión · reinicia en {t}", "week": "Semana · reinicia en {t}",
         "updated": "Actualizado {hm}", "pending1": "1 chat sin revisar", "pendingN": "{n} chats sin revisar",
         "loading": "Cargando…", "bad_cookie": "Cookie inválida o bloqueada",
@@ -152,6 +168,7 @@ LANGS = {
     },
     "en": {
         "lang_name": "English",
+        "m_update": "⬆ Download version {v}…", "upd_tag": "new v{v}",
         "title": "Claude · usage", "session": "Session · resets in {t}", "week": "Week · resets in {t}",
         "updated": "Updated {hm}", "pending1": "1 unreviewed chat", "pendingN": "{n} unreviewed chats",
         "loading": "Loading…", "bad_cookie": "Invalid or blocked cookie",
@@ -165,6 +182,7 @@ LANGS = {
     },
     "zh": {
         "lang_name": "中文",
+        "m_update": "⬆ 下载新版本 {v}…", "upd_tag": "新版 v{v}",
         "title": "Claude · 用量", "session": "会话 · {t}后重置", "week": "本周 · {t}后重置",
         "updated": "更新于 {hm}", "pending1": "1 个未查看的对话", "pendingN": "{n} 个未查看的对话",
         "loading": "加载中…", "bad_cookie": "Cookie 无效或被拦截",
@@ -178,6 +196,7 @@ LANGS = {
     },
     "hi": {
         "lang_name": "हिन्दी",
+        "m_update": "⬆ नया संस्करण {v} डाउनलोड करें…", "upd_tag": "नया v{v}",
         "title": "Claude · उपयोग", "session": "सत्र · {t} में रीसेट", "week": "सप्ताह · {t} में रीसेट",
         "updated": "अपडेट {hm}", "pending1": "1 चैट अनदेखी", "pendingN": "{n} चैट अनदेखी",
         "loading": "लोड हो रहा है…", "bad_cookie": "कुकी अमान्य या ब्लॉक है",
@@ -191,6 +210,7 @@ LANGS = {
     },
     "fr": {
         "lang_name": "Français",
+        "m_update": "⬆ Télécharger la version {v}…", "upd_tag": "nouv. v{v}",
         "title": "Claude · usage", "session": "Session · réinit. dans {t}", "week": "Semaine · réinit. dans {t}",
         "updated": "Mis à jour {hm}", "pending1": "1 chat non consulté", "pendingN": "{n} chats non consultés",
         "loading": "Chargement…", "bad_cookie": "Cookie invalide ou bloqué",
@@ -205,6 +225,7 @@ LANGS = {
     },
     "pt": {
         "lang_name": "Português",
+        "m_update": "⬆ Baixar versão {v}…", "upd_tag": "nova v{v}",
         "title": "Claude · uso", "session": "Sessão · reinicia em {t}", "week": "Semana · reinicia em {t}",
         "updated": "Atualizado {hm}", "pending1": "1 chat não revisado", "pendingN": "{n} chats não revisados",
         "loading": "Carregando…", "bad_cookie": "Cookie inválido ou bloqueado",
@@ -219,7 +240,7 @@ LANGS = {
 }
 DEFAULT_LANG = "es"
 # Fuentes de Windows con buen soporte para cada escritura
-LANG_FONT = {"zh": "Microsoft YaHei UI", "hi": "Nirmala UI"}
+LANG_FONT = {"zh": "Microsoft YaHei UI", "hi": "Nirmala UI"} if IS_WIN else {}
 
 
 def detect_lang():
@@ -233,7 +254,8 @@ def detect_lang():
         pass
     try:
         import locale
-        loc = (locale.getlocale()[0] or "").lower()
+        loc = (os.environ.get("LC_ALL") or os.environ.get("LANG") or
+               locale.getlocale()[0] or "").lower()
         for code in LANGS:
             if loc.startswith(code):
                 return code
@@ -315,6 +337,28 @@ def fetch_all(conf):
     return usage, chats
 
 
+def ver_tuple(v):
+    out = []
+    for part in str(v).lstrip("vV").split("."):
+        num = "".join(ch for ch in part if ch.isdigit())
+        out.append(int(num) if num else 0)
+    return tuple(out)
+
+
+def check_update():
+    """Devuelve (version, url) si hay una version mas nueva en GitHub; si no, None."""
+    import urllib.request
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{REPO}/releases/latest",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "claude-uso-widget"})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    tag = data.get("tag_name", "")
+    if tag and ver_tuple(tag) > ver_tuple(VERSION):
+        return tag.lstrip("vV"), data.get("html_url") or f"https://github.com/{REPO}/releases/latest"
+    return None
+
+
 # ---------- utilidades ----------
 def pct_of(block):
     if not block or block.get("utilization") is None:
@@ -366,6 +410,7 @@ class Widget:
         self.next_blink = time.time() + 3
         self.blink_until = 0
         self.sign_t = 0.0
+        self.update_info = None      # (version, url) si hay version nueva
         if self.conf.get("robot") not in ROBOTS:
             self.conf["robot"] = DEFAULT_ROBOT
         if self.conf.get("lang") not in LANGS:
@@ -396,6 +441,8 @@ class Widget:
         c.bind("<ButtonRelease-1>", self.end_drag)
         c.bind("<Double-Button-1>", lambda e: self.refresh())
         c.bind("<Button-3>", lambda e: self.menu.tk_popup(e.x_root, e.y_root))
+        if IS_MAC:   # en Mac el clic derecho puede llegar como Button-2
+            c.bind("<Button-2>", lambda e: self.menu.tk_popup(e.x_root, e.y_root))
 
         self.robot_var = tk.StringVar(value=self.conf["robot"])
         self.lang_var = tk.StringVar(value=self.conf["lang"])
@@ -406,6 +453,7 @@ class Widget:
         else:
             self.refresh()
         self.root.after(REFRESH_MS, self.loop_refresh)
+        self.root.after(5000, self.loop_update)
         self.animate()
 
     # --- posicion ---
@@ -441,7 +489,7 @@ class Widget:
         return LANGS[self.conf.get("lang", DEFAULT_LANG)]
 
     def font(self, size, bold=False):
-        fam = LANG_FONT.get(self.conf.get("lang"), "Segoe UI")
+        fam = LANG_FONT.get(self.conf.get("lang"), UI_FONT)
         return (fam, size, "bold") if bold else (fam, size)
 
     def set_lang(self):
@@ -461,6 +509,11 @@ class Widget:
             lang_menu.add_radiobutton(label=L["lang_name"], value=code, variable=self.lang_var,
                                       command=self.set_lang)
         self.menu = tk.Menu(self.root, tearoff=0)
+        if self.update_info:
+            v, url = self.update_info
+            self.menu.add_command(label=T["m_update"].format(v=v),
+                                  command=lambda: webbrowser.open(url))
+            self.menu.add_separator()
         self.menu.add_command(label=T["m_refresh"], command=self.refresh)
         self.menu.add_command(label=T["m_seen"], command=self.mark_seen)
         self.menu.add_cascade(label=T["m_robot"], menu=robot_menu)
@@ -533,6 +586,21 @@ class Widget:
                 if t and seen and t > seen:
                     n += 1
             self.pending = n
+
+    def loop_update(self):
+        def work():
+            try:
+                info = check_update()
+            except Exception:
+                info = None          # sin internet o GitHub no responde: no pasa nada
+            self.root.after(0, self.got_update, info)
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after(UPDATE_CHECK_MS, self.loop_update)
+
+    def got_update(self, info):
+        if info != self.update_info:
+            self.update_info = info
+            self.build_menu()
 
     def loop_refresh(self):
         self.refresh()
@@ -609,7 +677,7 @@ class Widget:
             for i, size in enumerate((7, 9, 11)):
                 ph = (t * 0.6 + i / 3) % 1.0
                 c.create_text(x0 + cols * P - 6 + ph * 10, y0 + 6 - ph * 22, text="z",
-                              fill=MUTED, font=("Segoe UI", size, "bold"))
+                              fill=MUTED, font=(UI_FONT, size, "bold"))
 
         if self.sign_t > 0.05:
             mid = cols // 2
@@ -621,12 +689,12 @@ class Widget:
             c.create_rectangle(sx - w / 2, top, sx + w / 2, top + 18,
                                fill="#fff7e6", outline=PAL["D"], width=2)
             c.create_text(sx, top + 9, text=str(min(self.pending, 99)),
-                          fill="#1b1b1f", font=("Segoe UI", 9, "bold"))
+                          fill="#1b1b1f", font=(UI_FONT, 9, "bold"))
 
     def bar(self, y, label, p, right):
         c, x0, x1 = self.c, self.RW + 8, self.W - 12
         c.create_text(x0, y, text=label, anchor="w", fill=MUTED, font=self.font(8))
-        c.create_text(x1, y, text=right, anchor="e", fill=FG, font=("Segoe UI", 9, "bold"))
+        c.create_text(x1, y, text=right, anchor="e", fill=FG, font=(UI_FONT, 9, "bold"))
         c.create_rectangle(x0, y + 10, x1, y + 16, fill=TRACK, outline="")
         if p is not None:
             w = (x1 - x0) * max(0, min(p, 100)) / 100
@@ -640,7 +708,11 @@ class Widget:
         T = self.T
         c.create_text(X, 12, text=T["title"], anchor="w", fill=FG, font=self.font(9, True))
         status = "…" if self.loading else ("⚠" if self.error else "")
-        c.create_text(self.W - 12, 12, text=status, anchor="e", fill=WARN, font=("Segoe UI", 9))
+        if not status and self.update_info:
+            status = "⬆ " + T["upd_tag"].format(v=self.update_info[0])
+            c.create_text(self.W - 12, 12, text=status, anchor="e", fill=OK, font=self.font(7, True))
+        else:
+            c.create_text(self.W - 12, 12, text=status, anchor="e", fill=WARN, font=(UI_FONT, 9))
 
         if not self.conf.get("session_key"):
             c.create_text(X, 50, text=T["need_cookie"], anchor="w", fill=MUTED, font=self.font(8))
